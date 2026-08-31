@@ -56,6 +56,7 @@ private:
 
     [[nodiscard]] std::optional<uint32_t> GetPartyId(const Player* apPlayer) const noexcept;
     [[nodiscard]] bool PopulatePlayerTarget(const Player* apPlayer, PartyTransitionTarget& aTarget) const noexcept;
+    [[nodiscard]] Transaction* FindTransactionByPartyId(uint32_t aPartyId) noexcept;
     [[nodiscard]] Transaction* FindTransaction(const Player* apPlayer, uint64_t aTransitionId) noexcept;
     void BeginExecution(Transaction& aTransaction) noexcept;
     void ExecuteLeaderAction(Transaction& aTransaction) noexcept;

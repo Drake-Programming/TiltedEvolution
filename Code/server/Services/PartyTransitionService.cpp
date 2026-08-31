@@ -56,15 +56,23 @@ bool PartyTransitionService::PopulatePlayerTarget(const Player* apPlayer, PartyT
     return true;
 }
 
+PartyTransitionService::Transaction* PartyTransitionService::FindTransactionByPartyId(const uint32_t aPartyId) noexcept
+{
+    if (!m_transactions.contains(aPartyId))
+        return nullptr;
+    return &m_transactions.at(aPartyId);
+}
+
 PartyTransitionService::Transaction* PartyTransitionService::FindTransaction(const Player* apPlayer, const uint64_t aTransitionId) noexcept
 {
     const auto partyId = GetPartyId(apPlayer);
     if (!partyId)
         return nullptr;
-    auto it = m_transactions.find(*partyId);
-    if (it == m_transactions.end() || it->second.Id != aTransitionId)
+
+    Transaction* pTransaction = FindTransactionByPartyId(*partyId);
+    if (!pTransaction || pTransaction->Id != aTransitionId)
         return nullptr;
-    return &it->second;
+    return pTransaction;
 }
 
 void PartyTransitionService::OnTransitionRequest(const PacketEvent<RequestPartyTransition>& acMessage) noexcept
@@ -136,20 +144,24 @@ void PartyTransitionService::OnTransitionRequest(const PacketEvent<RequestPartyT
     proposal.Kind = transaction.Kind;
     proposal.Target = transaction.Target;
 
-    auto [it, inserted] = m_transactions.emplace(*partyId, std::move(transaction));
+    const bool inserted = m_transactions.emplace(*partyId, std::move(transaction)).second;
     if (!inserted)
         return;
 
-    for (const uint32_t playerId : it->second.Members)
+    Transaction* pTransaction = FindTransactionByPartyId(*partyId);
+    if (!pTransaction)
+        return;
+
+    for (const uint32_t playerId : pTransaction->Members)
     {
         if (Player* pPlayer = m_world.GetPlayerManager().GetById(playerId))
             pPlayer->Send(proposal);
     }
 
-    spdlog::info("Party transition {} proposed by player {} for party {}", it->second.Id, it->second.InitiatorId, it->second.PartyId);
+    spdlog::info("Party transition {} proposed by player {} for party {}", pTransaction->Id, pTransaction->InitiatorId, pTransaction->PartyId);
 
-    if (it->second.Approvals.size() == it->second.Members.size())
-        BeginExecution(it->second);
+    if (pTransaction->Approvals.size() == pTransaction->Members.size())
+        BeginExecution(*pTransaction);
 }
 
 void PartyTransitionService::OnVoteRequest(const PacketEvent<PartyTransitionVoteRequest>& acMessage) noexcept
@@ -283,9 +295,8 @@ void PartyTransitionService::Abort(Transaction& aTransaction, const PartyTransit
 
 void PartyTransitionService::AbortParty(const uint32_t aPartyId, const PartyTransitionFailure aFailure) noexcept
 {
-    auto it = m_transactions.find(aPartyId);
-    if (it != m_transactions.end())
-        Abort(it->second, aFailure);
+    if (Transaction* pTransaction = FindTransactionByPartyId(aPartyId))
+        Abort(*pTransaction, aFailure);
 }
 
 void PartyTransitionService::OnUpdate(const UpdateEvent&) noexcept
@@ -299,9 +310,11 @@ void PartyTransitionService::OnUpdate(const UpdateEvent&) noexcept
     }
     for (const uint32_t partyId : expired)
     {
-        auto it = m_transactions.find(partyId);
-        if (it != m_transactions.end())
-            Abort(it->second, it->second.CurrentPhase == Phase::Voting ? PartyTransitionFailure::VoteTimeout : PartyTransitionFailure::ExecutionTimeout);
+        Transaction* pTransaction = FindTransactionByPartyId(partyId);
+        if (!pTransaction)
+            continue;
+        const auto failure = pTransaction->CurrentPhase == Phase::Voting ? PartyTransitionFailure::VoteTimeout : PartyTransitionFailure::ExecutionTimeout;
+        Abort(*pTransaction, failure);
     }
 }
 
