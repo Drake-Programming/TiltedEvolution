@@ -24,6 +24,7 @@ struct PartyService
         uint32_t LeaderPlayerId;
         Vector<Player*> Members;
         GameId CachedWeather{};
+        TiltedPhoques::Set<GameId> MapMarkers{};
     };
 
     PartyService(World& aWorld, entt::dispatcher& aDispatcher) noexcept;

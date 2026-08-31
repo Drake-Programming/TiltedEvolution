@@ -16,7 +16,8 @@ extern const VersionDbPtr<TDynamicCast> DynamicCast;
 
 template <class T, class U> T* Cast(U* apPtr)
 {
-    return reinterpret_cast<T*>(internal::DynamicCast.Get()((void*)apPtr, 0, internal::RttiLocator<std::remove_cv_t<U>>::Get(), internal::RttiLocator<std::remove_cv_t<T>>::Get(), 0));
+    return reinterpret_cast<T*>(
+        internal::DynamicCast.Get()((void*)apPtr, 0, internal::RttiLocator<std::remove_cv_t<U>>::Get(), internal::RttiLocator<std::remove_cv_t<T>>::Get(), 0));
 }
 
 struct IFormFactory;
@@ -1803,6 +1804,8 @@ struct IUIMessageData;
 extern template struct internal::RttiLocator<IUIMessageData>;
 struct IMessageBoxCallback;
 extern template struct internal::RttiLocator<IMessageBoxCallback>;
+struct FastTravelConfirmCallback;
+extern template struct internal::RttiLocator<FastTravelConfirmCallback>;
 struct ModManagerMenu;
 extern template struct internal::RttiLocator<ModManagerMenu>;
 struct KinectMenu;

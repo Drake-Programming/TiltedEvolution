@@ -5,6 +5,7 @@
 
 #include <World.h>
 #include <Services/PapyrusService.h>
+#include <Services/PartyTransitionService.h>
 #include <Events/ActivateEvent.h>
 #include <Events/InventoryChangeEvent.h>
 #include <Events/ScriptAnimationEvent.h>
@@ -56,12 +57,13 @@ void QueueReferenceInventoryChange(TESObjectREFR* apReference, InventoryChangeEv
 
     World::Get().GetRunner().Trigger(std::move(aEvent));
 }
-}
+} // namespace
 
 TP_THIS_FUNCTION(TActivate, bool, TESObjectREFR, TESObjectREFR* apActivator, uint8_t aUnk1, TESBoundObject* apObjectToGet, int32_t aCount, char aDefaultProcessing);
 TP_THIS_FUNCTION(TAddInventoryItem, void, TESObjectREFR, TESBoundObject* apItem, ExtraDataList* apExtraData, int32_t aCount, TESObjectREFR* apOldOwner);
 TP_THIS_FUNCTION(
-    TRemoveInventoryItem, BSPointerHandle<TESObjectREFR>*, TESObjectREFR, BSPointerHandle<TESObjectREFR>* apResult, TESBoundObject* apItem, int32_t aCount, ITEM_REMOVE_REASON aReason, ExtraDataList* apExtraList, TESObjectREFR* apMoveToRef, const NiPoint3* apDropLoc, const NiPoint3* apRotate);
+    TRemoveInventoryItem, BSPointerHandle<TESObjectREFR>*, TESObjectREFR, BSPointerHandle<TESObjectREFR>* apResult, TESBoundObject* apItem, int32_t aCount,
+    ITEM_REMOVE_REASON aReason, ExtraDataList* apExtraList, TESObjectREFR* apMoveToRef, const NiPoint3* apDropLoc, const NiPoint3* apRotate);
 TP_THIS_FUNCTION(TPlayAnimationAndWait, bool, void, uint32_t auiStackID, TESObjectREFR* apSelf, BSFixedString* apAnimation, BSFixedString* apEventName);
 TP_THIS_FUNCTION(TPlayAnimation, bool, void, uint32_t auiStackID, TESObjectREFR* apSelf, BSFixedString* apEventName);
 TP_THIS_FUNCTION(TRotate, void, TESObjectREFR, float aAngle);
@@ -126,7 +128,7 @@ TESObjectREFR* TESObjectREFR::GetByHandle(uint32_t aHandle) noexcept
 {
     TESObjectREFR* pResult = nullptr;
 
-    using TGetRefrByHandle = void(uint32_t & aHandle, TESObjectREFR * &apResult);
+    using TGetRefrByHandle = void(uint32_t& aHandle, TESObjectREFR*& apResult);
 
     POINTER_SKYRIMSE(TGetRefrByHandle, s_getRefrByHandle, 17201);
 
@@ -364,6 +366,33 @@ void TESObjectREFR::Enable() const noexcept
     PAPYRUS_FUNCTION(void, ObjectReference, Enable, bool);
 
     s_pEnable(this, true);
+}
+
+void TESObjectREFR::AddToMap(const bool aAllowFastTravel) const noexcept
+{
+    using ObjectReference = TESObjectREFR;
+
+    PAPYRUS_FUNCTION(void, ObjectReference, AddToMap, bool);
+
+    s_pAddToMap(this, aAllowFastTravel);
+}
+
+bool TESObjectREFR::CanFastTravelToMarker() const noexcept
+{
+    using ObjectReference = TESObjectREFR;
+
+    PAPYRUS_FUNCTION(bool, ObjectReference, CanFastTravelToMarker);
+
+    return s_pCanFastTravelToMarker(this);
+}
+
+void TESObjectREFR::EnableFastTravel(const bool aEnable) const noexcept
+{
+    using ObjectReference = TESObjectREFR;
+
+    PAPYRUS_FUNCTION(void, ObjectReference, EnableFastTravel, bool);
+
+    s_pEnableFastTravel(this, aEnable);
 }
 
 // Skyrim: MoveTo() can fail, causing the object to be deleted
@@ -729,7 +758,8 @@ Inventory TESObjectREFR::GetInventory(std::function<bool(TESForm&)> aFilter) con
 
     for (auto& entry : extraInventory.Entries)
     {
-        auto duplicate = std::find_if(minimizedExtraInventory.Entries.begin(), minimizedExtraInventory.Entries.end(), [entry](const Inventory::Entry& newEntry) { return newEntry.CanBeMerged(entry); });
+        auto duplicate = std::find_if(
+            minimizedExtraInventory.Entries.begin(), minimizedExtraInventory.Entries.end(), [entry](const Inventory::Entry& newEntry) { return newEntry.CanBeMerged(entry); });
 
         if (duplicate == std::end(minimizedExtraInventory.Entries))
         {
@@ -1001,19 +1031,26 @@ bool TP_MAKE_THISCALL(HookPlayAnimation, void, uint32_t auiStackID, TESObjectREF
 
 bool TP_MAKE_THISCALL(HookActivate, TESObjectREFR, TESObjectREFR* apActivator, uint8_t aUnk1, TESBoundObject* apObjectToGet, int32_t aCount, char aDefaultProcessing)
 {
+    // Teleport doors are coordinated before Skyrim is allowed to run the
+    // activation. ScopedActivateOverride is used when the approved leader
+    // replays the activation, so that replay never creates a second proposal.
+    if (!ScopedActivateOverride::IsOverriden() && apActivator == PlayerCharacter::Get() && apThis->baseForm && apThis->baseForm->formType == FormType::Door &&
+        apThis->extraData.Contains(ExtraDataType::Teleport) && World::Get().GetPartyTransitionService().TryRequestDoor(apThis))
+    {
+        return false;
+    }
+
     Actor* pActivator = Cast<Actor>(apActivator);
 
     // Exclude books from activation since only reading them removes them from the cell
-    // Note: Books are now unsynced 
+    // Note: Books are now unsynced
     if (pActivator && apThis->baseForm->formType != FormType::Book)
     {
         auto openState = TESObjectREFR::kNone;
         if (apThis->baseForm->formType == FormType::Door)
             openState = apThis->GetOpenState();
 
-        World::Get().GetRunner().Trigger(
-            ActivateEvent(apThis, pActivator, apObjectToGet, aCount, aDefaultProcessing, aUnk1, openState)
-        );
+        World::Get().GetRunner().Trigger(ActivateEvent(apThis, pActivator, apObjectToGet, aCount, aDefaultProcessing, aUnk1, openState));
     }
 
     return TiltedPhoques::ThisCall(RealActivate, apThis, apActivator, aUnk1, apObjectToGet, aCount, aDefaultProcessing);
@@ -1040,8 +1077,9 @@ void TP_MAKE_THISCALL(HookAddInventoryItem, TESObjectREFR, TESBoundObject* apIte
     TiltedPhoques::ThisCall(RealAddInventoryItem, apThis, apItem, apExtraData, aCount, apOldOwner);
 }
 
-BSPointerHandle<TESObjectREFR>*
-TP_MAKE_THISCALL(HookRemoveInventoryItem, TESObjectREFR, BSPointerHandle<TESObjectREFR>* apResult, TESBoundObject* apItem, int32_t aCount, ITEM_REMOVE_REASON aReason, ExtraDataList* apExtraList, TESObjectREFR* apMoveToRef, const NiPoint3* apDropLoc, const NiPoint3* apRotate)
+BSPointerHandle<TESObjectREFR>* TP_MAKE_THISCALL(
+    HookRemoveInventoryItem, TESObjectREFR, BSPointerHandle<TESObjectREFR>* apResult, TESBoundObject* apItem, int32_t aCount, ITEM_REMOVE_REASON aReason,
+    ExtraDataList* apExtraList, TESObjectREFR* apMoveToRef, const NiPoint3* apDropLoc, const NiPoint3* apRotate)
 {
     if (!ScopedInventoryOverride::IsOverriden())
     {
@@ -1111,7 +1149,7 @@ void TP_MAKE_THISCALL(HookLockChange, TESObjectREFR)
 {
     TiltedPhoques::ThisCall(RealLockChange, apThis);
     const auto* pLock = apThis->GetLock();
-    if(pLock)
+    if (pLock)
         World::Get().GetRunner().Trigger(LockChangeEvent(apThis->formID, pLock->IsLocked(), pLock->lockLevel));
     else
         World::Get().GetRunner().Trigger(LockChangeEvent(apThis->formID, false, 0));

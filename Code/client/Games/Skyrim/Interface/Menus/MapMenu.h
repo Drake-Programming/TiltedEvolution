@@ -2,6 +2,9 @@
 
 #include <Games/Events.h>
 #include <Interface/IMenu.h>
+#include <Interface/IMessageBoxCallback.h>
+
+struct TESObjectREFR;
 
 class MenuOpenCloseEvent;
 
@@ -17,5 +20,14 @@ static_assert(sizeof(IMapCameraCallbacks) == 0x8);
 
 struct MapMenu final : public IMenu, public BSTEventSink<MenuOpenCloseEvent>, public IMapCameraCallbacks
 {
-    // TBD
+    [[nodiscard]] TESObjectREFR* GetSelectedMarker() const noexcept;
 };
+
+struct FastTravelConfirmCallback : IMessageBoxCallback
+{
+    MapMenu* MapMenuInstance{};
+    int32_t CursorPositionX{};
+    int32_t CursorPositionY{};
+};
+
+static_assert(sizeof(FastTravelConfirmCallback) == 0x20);

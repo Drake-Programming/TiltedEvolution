@@ -8,6 +8,7 @@
 #include <Services/CalendarService.h>
 #include <Services/QuestService.h>
 #include <Services/ScriptService.h>
+#include <Services/PartyTransitionService.h>
 
 #include "Game/PlayerManager.h"
 
@@ -35,6 +36,8 @@ struct World : entt::registry
     const CalendarService& GetCalendarService() const noexcept { return ctx().at<const CalendarService>(); }
     QuestService& GetQuestService() noexcept { return ctx().at<QuestService>(); }
     const QuestService& GetQuestService() const noexcept { return ctx().at<const QuestService>(); }
+    PartyTransitionService& GetPartyTransitionService() noexcept { return ctx().at<PartyTransitionService>(); }
+    const PartyTransitionService& GetPartyTransitionService() const noexcept { return ctx().at<const PartyTransitionService>(); }
     PlayerManager& GetPlayerManager() noexcept { return m_playerManager; }
     const PlayerManager& GetPlayerManager() const noexcept { return m_playerManager; }
     ScriptService& GetScriptService() const noexcept { return *m_pScriptService; }

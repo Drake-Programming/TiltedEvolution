@@ -53,6 +53,10 @@ enum ClientOpcode : unsigned char
     kRequestSetWaypoint,
     kRequestRemoveWaypoint,
     kSetTimeCommandRequest,
+    kRequestPartyTransition,
+    kPartyTransitionVoteRequest,
+    kPartyTransitionReadyRequest,
+    kRequestPartyMapMarkers,
     kClientOpcodeMax
 };
 
@@ -112,5 +116,8 @@ enum ServerOpcode : unsigned char
     kNotifySetWaypoint,
     kNotifyRemoveWaypoint,
     kNotifySetTimeResult,
+    kNotifyPartyTransitionProposal,
+    kNotifyPartyTransitionCommand,
+    kNotifyPartyMapMarkers,
     kServerOpcodeMax
 };

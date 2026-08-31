@@ -40,6 +40,14 @@ export class NotificationPopupContainerComponent implements OnInit {
       .subscribe(() => {
         this.removeAll();
       });
+    this.popupNotificationService.messageRemoved$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((id: string) => {
+        this.notifications = this.notifications.filter(
+          notification => notification.id !== id,
+        );
+        this.cdr.detectChanges();
+      });
   }
 
   create(notification: PopupNotification) {

@@ -8,6 +8,7 @@ import { Player } from '../models/player';
 import { ChatService } from './chat.service';
 import { ErrorEvents, ErrorService } from './error.service';
 import { LoadingService } from './loading.service';
+import { PopupNotificationService } from './popup-notification.service';
 
 /** Client game service. */
 @Injectable({
@@ -114,6 +115,7 @@ export class ClientService implements OnDestroy {
     private readonly loadingService: LoadingService,
     private readonly translocoService: TranslocoService,
     private readonly chatService: ChatService,
+    private readonly popupNotificationService: PopupNotificationService,
   ) {
     skyrimtogether.on('init', this.onInit.bind(this));
     skyrimtogether.on('activate', this.onActivate.bind(this));
@@ -151,6 +153,14 @@ export class ClientService implements OnDestroy {
       'partyInviteReceived',
       this.onPartyInviteReceived.bind(this),
     );
+    skyrimtogether.on(
+      'partyTransitionProposal',
+      this.onPartyTransitionProposal.bind(this),
+    );
+    skyrimtogether.on(
+      'partyTransitionResolved',
+      this.onPartyTransitionResolved.bind(this),
+    );
   }
 
   /**
@@ -184,6 +194,8 @@ export class ClientService implements OnDestroy {
     skyrimtogether.off('partyCreated');
     skyrimtogether.off('partyLeft');
     skyrimtogether.off('partyInviteReceived');
+    skyrimtogether.off('partyTransitionProposal');
+    skyrimtogether.off('partyTransitionResolved');
   }
 
   /**
@@ -275,6 +287,35 @@ export class ClientService implements OnDestroy {
 
   public teleportToPlayer(playerId: number): void {
     skyrimtogether.teleportToPlayer(playerId);
+  }
+
+  private onPartyTransitionProposal(
+    transitionId: number,
+    _initiatorPlayerId: number,
+    _kind: number,
+    target: string,
+    isInitiator: boolean,
+  ): void {
+    this.zone.run(() => {
+      const displayTarget =
+        target ||
+        this.translocoService.translate(
+          'SERVICE.PARTY_TRANSITION.UNKNOWN_DESTINATION',
+        );
+      this.popupNotificationService.addPartyTransition(
+        transitionId,
+        displayTarget,
+        isInitiator,
+        () => skyrimtogether.partyTransitionVote(transitionId, true),
+        () => skyrimtogether.partyTransitionVote(transitionId, false),
+      );
+    });
+  }
+
+  private onPartyTransitionResolved(transitionId: number): void {
+    this.zone.run(() => {
+      this.popupNotificationService.removePartyTransition(transitionId);
+    });
   }
 
   /**

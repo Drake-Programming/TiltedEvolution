@@ -3,6 +3,7 @@
 #include <GameServer.h>
 #include <World.h>
 #include <Components.h>
+#include <Services/PartyTransitionService.h>
 
 #include <Events/PlayerLeaveCellEvent.h>
 
@@ -119,6 +120,12 @@ void ObjectService::OnAssignObjectsRequest(const PacketEvent<AssignObjectsReques
 
 void ObjectService::OnActivate(const PacketEvent<ActivateRequest>& acMessage) const noexcept
 {
+    if (const auto partyId = acMessage.pPlayer->GetParty().JoinedPartyId)
+    {
+        if (m_world.GetPartyTransitionService().IsTransitionDoor(*partyId, acMessage.Packet.Id, acMessage.pPlayer))
+            return;
+    }
+
     NotifyActivate notifyActivate;
     notifyActivate.Id = acMessage.Packet.Id;
     notifyActivate.ActivatorId = acMessage.Packet.ActivatorId;

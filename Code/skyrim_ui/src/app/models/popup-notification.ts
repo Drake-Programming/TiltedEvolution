@@ -1,6 +1,7 @@
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
 export interface PopupNotification {
+  id?: string;
   /** Translation Key. Plaintext should **NOT** be used */
   messageKey: string;
   messageParams?: Record<string, any>;

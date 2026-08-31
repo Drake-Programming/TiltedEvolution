@@ -94,6 +94,16 @@ declare namespace SkyrimTogetherTypes {
   type PartyLeftCallback = (inviterId: number) => void;
 
   type PartyInviteReceivedCallback = (inviterId: number) => void;
+
+  type PartyTransitionProposalCallback = (
+    transitionId: number,
+    initiatorPlayerId: number,
+    kind: number,
+    target: string,
+    isInitiator: boolean,
+  ) => void;
+
+  type PartyTransitionResolvedCallback = (transitionId: number) => void;
 }
 
 /** Global Skyrim: Together object. */
@@ -217,6 +227,16 @@ interface SkyrimTogether {
   on(
     event: 'partyInviteReceived',
     callback: SkyrimTogetherTypes.PartyInviteReceivedCallback,
+  ): void;
+
+  on(
+    event: 'partyTransitionProposal',
+    callback: SkyrimTogetherTypes.PartyTransitionProposalCallback,
+  ): void;
+
+  on(
+    event: 'partyTransitionResolved',
+    callback: SkyrimTogetherTypes.PartyTransitionResolvedCallback,
   ): void;
 
   /** Remove listener from when the application is first initialized. */
@@ -349,6 +369,16 @@ interface SkyrimTogether {
     callback?: SkyrimTogetherTypes.PartyInviteReceivedCallback,
   ): void;
 
+  off(
+    event: 'partyTransitionProposal',
+    callback?: SkyrimTogetherTypes.PartyTransitionProposalCallback,
+  ): void;
+
+  off(
+    event: 'partyTransitionResolved',
+    callback?: SkyrimTogetherTypes.PartyTransitionResolvedCallback,
+  ): void;
+
   /**
    * Connect to server at given address and port.
    *
@@ -432,4 +462,7 @@ interface SkyrimTogether {
    * @param playerId Id of the new leader.
    */
   changePartyLeader(playerId: number): void;
+
+  /** Vote on a pending party-authoritative travel request. */
+  partyTransitionVote(transitionId: number, approve: boolean): void;
 }

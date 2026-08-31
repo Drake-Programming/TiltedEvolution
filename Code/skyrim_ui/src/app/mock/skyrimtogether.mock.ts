@@ -106,11 +106,14 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
   }
 
   revealPlayers(): void {
-    this.sendMessage(MessageTypes.SYSTEM_MESSAGE, "Revealing players...");
+    this.sendMessage(MessageTypes.SYSTEM_MESSAGE, 'Revealing players...');
   }
 
   setTime(hours: number, minutes: number): void {
-    this.sendMessage(MessageTypes.SYSTEM_MESSAGE, `Setting time to "${hours}:${minutes}"!`);
+    this.sendMessage(
+      MessageTypes.SYSTEM_MESSAGE,
+      `Setting time to "${hours}:${minutes}"!`,
+    );
   }
 
   sendMessage(type: MessageTypes, message: string): void {
@@ -194,6 +197,14 @@ export class SkyrimtogetherMock extends EventEmitter implements SkyrimTogether {
           .map(p => p.id),
       ],
       playerId,
+    );
+  }
+
+  partyTransitionVote(transitionId: number, approve: boolean): void {
+    console.log(
+      `%cPARTY TRAVEL VOTE`,
+      'background: #F09688; color: #fff; padding: 3px; font-size: 9px;',
+      JSON.stringify({ transitionId, approve }),
     );
   }
 

@@ -1,5 +1,8 @@
 import { Injectable } from '@angular/core';
-import { faHandshakeSimple } from '@fortawesome/free-solid-svg-icons';
+import {
+  faDoorOpen,
+  faHandshakeSimple,
+} from '@fortawesome/free-solid-svg-icons';
 import { Subject } from 'rxjs';
 import { PopupNotification } from '../models/popup-notification';
 import { Sound, SoundService } from './sound.service';
@@ -12,6 +15,8 @@ export class PopupNotificationService {
   public message$ = this.message.asObservable();
   private messagesCleared = new Subject<void>();
   public messagesCleared$ = this.messagesCleared.asObservable();
+  private messageRemoved = new Subject<string>();
+  public messageRemoved$ = this.messageRemoved.asObservable();
 
   constructor(private readonly soundService: SoundService) {}
 
@@ -35,7 +40,41 @@ export class PopupNotificationService {
     });
   }
 
+  public addPartyTransition(
+    transitionId: number,
+    target: string,
+    isInitiator: boolean,
+    approve: () => void,
+    reject: () => void,
+  ) {
+    this.addMessage({
+      id: `party-transition-${transitionId}`,
+      messageKey: isInitiator
+        ? 'SERVICE.PARTY_TRANSITION.WAITING'
+        : 'SERVICE.PARTY_TRANSITION.PROPOSAL',
+      messageParams: { target },
+      icon: faDoorOpen,
+      duration: 20000,
+      actions: isInitiator
+        ? []
+        : [
+            {
+              nameKey: 'COMPONENT.NOTIFICATIONS.ACCEPT',
+              callback: approve,
+            },
+            {
+              nameKey: 'COMPONENT.NOTIFICATIONS.DECLINE',
+              callback: reject,
+            },
+          ],
+    });
+  }
+
   public clearMessages() {
     this.messagesCleared.next();
+  }
+
+  public removePartyTransition(transitionId: number) {
+    this.messageRemoved.next(`party-transition-${transitionId}`);
   }
 }

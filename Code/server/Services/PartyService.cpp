@@ -1,6 +1,7 @@
 #include <Services/PartyService.h>
 #include <Components.h>
 #include <GameServer.h>
+#include <Services/PartyTransitionService.h>
 
 #include <Events/PlayerJoinEvent.h>
 #include <Events/PlayerLeaveEvent.h>
@@ -158,6 +159,7 @@ void PartyService::OnPartyChangeLeader(const PacketEvent<PartyChangeLeaderReques
             {
                 if (pPlayer->GetId() == pNewLeader->GetId())
                 {
+                    m_world.GetPartyTransitionService().AbortParty(*inviterPartyComponent.JoinedPartyId, PartyTransitionFailure::PartyChanged);
                     party.LeaderPlayerId = pPlayer->GetId();
                     spdlog::debug("[PartyService]: Changed party leader to {}, updating party members.", party.LeaderPlayerId);
                     BroadcastPartyInfo(*inviterPartyComponent.JoinedPartyId);
@@ -221,6 +223,7 @@ void PartyService::OnPlayerJoin(const PlayerJoinEvent& acEvent) noexcept
                 auto& playerPartyComponent = player->GetParty();
                 Party& party = m_parties[*playerPartyComponent.JoinedPartyId];
 
+                m_world.GetPartyTransitionService().AbortParty(*playerPartyComponent.JoinedPartyId, PartyTransitionFailure::PartyChanged);
                 party.Members.push_back(acEvent.pPlayer);
                 acEvent.pPlayer->GetParty().JoinedPartyId = *playerPartyComponent.JoinedPartyId;
 
@@ -231,7 +234,6 @@ void PartyService::OnPlayerJoin(const PlayerJoinEvent& acEvent) noexcept
                 break;
             }
         }
-        
     }
 }
 
@@ -324,6 +326,7 @@ void PartyService::OnPartyAcceptInvite(const PacketEvent<PartyAcceptInviteReques
             return;
         }
 
+        m_world.GetPartyTransitionService().AbortParty(partyId, PartyTransitionFailure::PartyChanged);
         party.Members.push_back(pSelf);
         selfPartyComponent.JoinedPartyId = partyId;
 
@@ -352,6 +355,8 @@ void PartyService::RemovePlayerFromParty(Player* apPlayer) noexcept
     if (pPartyComponent->JoinedPartyId)
     {
         auto id = *pPartyComponent->JoinedPartyId;
+
+        m_world.GetPartyTransitionService().AbortParty(id, PartyTransitionFailure::PartyChanged);
 
         Party& party = m_parties[id];
         auto& members = party.Members;

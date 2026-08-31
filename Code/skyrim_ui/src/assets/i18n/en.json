@@ -176,6 +176,11 @@
     },
     "PLAYER_LIST": {
       "PARTY_INVITE": "{{from}} invited you to join a party"
+    },
+    "PARTY_TRANSITION": {
+      "PROPOSAL": "A party member wants to travel to {{target}}. Travel together?",
+      "WAITING": "Waiting for the party to approve travel to {{target}}.",
+      "UNKNOWN_DESTINATION": "the selected destination"
     }
   }
 }

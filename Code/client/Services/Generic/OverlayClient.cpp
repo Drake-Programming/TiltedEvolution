@@ -78,6 +78,8 @@ bool OverlayClient::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefR
         }
         else if (eventName == "teleportToPlayer")
             ProcessTeleportMessage(eventArgs);
+        else if (eventName == "partyTransitionVote")
+            ProcessPartyTransitionVote(eventArgs);
         else if (eventName == "toggleDebugUI")
             ProcessToggleDebugUI();
 
@@ -143,6 +145,15 @@ void OverlayClient::ProcessTeleportMessage(CefRefPtr<CefListValue> aEventArgs)
     request.PlayerId = aEventArgs->GetInt(0);
 
     m_transport.Send(request);
+}
+
+void OverlayClient::ProcessPartyTransitionVote(CefRefPtr<CefListValue> aEventArgs)
+{
+    // Transition ids are monotonically allocated by the server and stay well
+    // below JavaScript's exact-integer limit for the lifetime of a process.
+    const auto transitionId = static_cast<uint64_t>(aEventArgs->GetDouble(0));
+    const bool approve = aEventArgs->GetBool(1);
+    World::Get().GetRunner().Queue([transitionId, approve]() { World::Get().GetPartyTransitionService().Vote(transitionId, approve); });
 }
 
 void OverlayClient::ProcessToggleDebugUI()

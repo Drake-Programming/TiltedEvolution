@@ -90,7 +90,9 @@ struct TESObjectREFR : TESForm
     virtual void sub_53();
     virtual void sub_54();
     virtual void sub_55();
-    virtual BSPointerHandle<TESObjectREFR> RemoveItem(TESBoundObject* apItem, int32_t aCount, ITEM_REMOVE_REASON aReason, ExtraDataList* apExtraList, TESObjectREFR* apMoveToRef, const NiPoint3* apDropLoc = nullptr, const NiPoint3* apRotate = nullptr);
+    virtual BSPointerHandle<TESObjectREFR> RemoveItem(
+        TESBoundObject* apItem, int32_t aCount, ITEM_REMOVE_REASON aReason, ExtraDataList* apExtraList, TESObjectREFR* apMoveToRef, const NiPoint3* apDropLoc = nullptr,
+        const NiPoint3* apRotate = nullptr);
     virtual void sub_57();
     virtual void sub_58();
     virtual void sub_59();
@@ -182,6 +184,9 @@ struct TESObjectREFR : TESForm
     void Delete() const noexcept;
     void Disable() const noexcept;
     void Enable() const noexcept;
+    void AddToMap(bool aAllowFastTravel = true) const noexcept;
+    [[nodiscard]] bool CanFastTravelToMarker() const noexcept;
+    void EnableFastTravel(bool aEnable = true) const noexcept;
     void MoveTo(TESObjectCELL* apCell, const NiPoint3& acPosition) const noexcept;
     void PayGold(int32_t aAmount) noexcept;
     void PayGoldToContainer(TESObjectREFR* pContainer, int32_t aAmount) noexcept;

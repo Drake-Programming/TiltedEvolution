@@ -16,6 +16,8 @@
 #include <Messages/ClientMessageFactory.h>
 #include <Messages/ServerMessageFactory.h>
 #include <Structs/Vector2_NetQuantize.h>
+#include <Structs/PartyTransition.h>
+#include <Structs/ServerSettings.h>
 
 #include <TiltedCore/Math.hpp>
 #include <TiltedCore/Platform.hpp>
@@ -63,10 +65,113 @@ TEST_CASE("Encoding factory", "[encoding.factory]")
         auto pRequest = CastUnique<PartyAcceptInviteRequest>(std::move(pMessage));
         REQUIRE(pRequest->InviterId == request.InviterId);
     }
+
+    {
+        RequestPartyTransition request;
+        request.Kind = PartyTransitionKind::WorldFastTravel;
+        request.Target.ReferenceId = GameId{4, 0x12345};
+        request.Target.WorldSpaceId = GameId{0, 0x3C};
+        request.Target.CellId = GameId{0, 0x42};
+        request.Target.Position = glm::vec3{128.f, -256.f, 64.f};
+        request.Target.Name = "Whiterun";
+
+        Buffer transitionBuffer(1000);
+        Buffer::Writer writer(&transitionBuffer);
+        request.Serialize(writer);
+        Buffer::Reader reader(&transitionBuffer);
+
+        const ClientMessageFactory factory;
+        auto pRequest = CastUnique<RequestPartyTransition>(factory.Extract(reader));
+        REQUIRE(pRequest);
+        REQUIRE(pRequest->Kind == request.Kind);
+        REQUIRE(pRequest->Target == request.Target);
+    }
+
+    {
+        PartyTransitionReadyRequest request;
+        request.TransitionId = 77;
+        request.Stage = PartyTransitionReadyStage::LeaderDestination;
+        request.Target.WorldSpaceId = GameId{0, 0x3C};
+        request.Target.CellId = GameId{0, 0x42};
+        request.Target.Position = glm::vec3{512.f, 256.f, 32.f};
+
+        Buffer transitionBuffer(1000);
+        Buffer::Writer writer(&transitionBuffer);
+        request.Serialize(writer);
+        Buffer::Reader reader(&transitionBuffer);
+
+        const ClientMessageFactory factory;
+        auto pRequest = CastUnique<PartyTransitionReadyRequest>(factory.Extract(reader));
+        REQUIRE(pRequest);
+        REQUIRE(pRequest->TransitionId == request.TransitionId);
+        REQUIRE(pRequest->Stage == request.Stage);
+        REQUIRE(pRequest->Failure == request.Failure);
+        REQUIRE(pRequest->Target == request.Target);
+    }
+
+    {
+        NotifyPartyTransitionCommand command;
+        command.TransitionId = 88;
+        command.Command = PartyTransitionCommand::Regroup;
+        command.Kind = PartyTransitionKind::TeleportDoor;
+        command.Target.CellId = GameId{1, 0xABC};
+        command.Target.Position = glm::vec3{-64.f, 128.f, 256.f};
+
+        Buffer transitionBuffer(1000);
+        Buffer::Writer writer(&transitionBuffer);
+        command.Serialize(writer);
+        Buffer::Reader reader(&transitionBuffer);
+
+        const ServerMessageFactory factory;
+        auto pCommand = CastUnique<NotifyPartyTransitionCommand>(factory.Extract(reader));
+        REQUIRE(pCommand);
+        REQUIRE(pCommand->TransitionId == command.TransitionId);
+        REQUIRE(pCommand->Command == command.Command);
+        REQUIRE(pCommand->Kind == command.Kind);
+        REQUIRE(pCommand->Target == command.Target);
+    }
+
+    {
+        RequestPartyMapMarkers request;
+        request.IsSnapshot = true;
+        request.Markers = {GameId{0, 0x101}, GameId{2, 0x202}};
+
+        Buffer markerBuffer(1000);
+        Buffer::Writer writer(&markerBuffer);
+        request.Serialize(writer);
+        Buffer::Reader reader(&markerBuffer);
+
+        const ClientMessageFactory factory;
+        auto pRequest = CastUnique<RequestPartyMapMarkers>(factory.Extract(reader));
+        REQUIRE(pRequest);
+        REQUIRE(pRequest->IsSnapshot);
+        REQUIRE(pRequest->Markers == request.Markers);
+    }
 }
 
 TEST_CASE("Static structures", "[encoding.static]")
 {
+    GIVEN("ServerSettings")
+    {
+        ServerSettings sent{}, received{};
+        sent.Difficulty = 5;
+        sent.GreetingsEnabled = true;
+        sent.PvpEnabled = true;
+        sent.SyncPlayerHomes = true;
+        sent.DeathSystemEnabled = true;
+        sent.SyncPlayerCalendar = true;
+        sent.AutoPartyJoin = true;
+        sent.PartyTransitionAuthority = true;
+
+        Buffer buff(1000);
+        Buffer::Writer writer(&buff);
+        sent.Serialize(writer);
+        Buffer::Reader reader(&buff);
+        received.Deserialize(reader);
+
+        REQUIRE(sent == received);
+    }
+
     GIVEN("GameId")
     {
         GameId sendObjects, recvObjects;
@@ -104,6 +209,24 @@ TEST_CASE("Static structures", "[encoding.static]")
 
             REQUIRE(sendObjects == recvObjects);
         }
+    }
+
+    GIVEN("PartyTransitionTarget")
+    {
+        PartyTransitionTarget sent, received;
+        sent.ReferenceId = GameId{2, 0x1020};
+        sent.WorldSpaceId = GameId{0, 0x3C};
+        sent.CellId = GameId{2, 0x99};
+        sent.Position = glm::vec3{100.f, 200.f, -300.f};
+        sent.Name = "A synchronized destination";
+
+        Buffer buff(1000);
+        Buffer::Writer writer(&buff);
+        sent.Serialize(writer);
+        Buffer::Reader reader(&buff);
+        received.Deserialize(reader);
+
+        REQUIRE(sent == received);
     }
 
     GIVEN("Vector2_NetQuantize")
@@ -276,10 +399,11 @@ TEST_CASE("Differential structures", "[encoding.differential]")
     GIVEN("AnimationVariables")
     {
         AnimationVariables vars, recvVars;
- 
+
         vars.Booleans.resize(76);
-        String testString("\xDE\xAD\xBE\xEF"
-                          "\xDE\xAD\xBE\xEF\x76\xB");
+        String testString(
+            "\xDE\xAD\xBE\xEF"
+            "\xDE\xAD\xBE\xEF\x76\xB");
         vars.String_to_VectorBool(testString, vars.Booleans);
 
         vars.Floats.push_back(1.f);

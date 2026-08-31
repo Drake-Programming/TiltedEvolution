@@ -1799,6 +1799,8 @@ template struct internal::RttiLocator<IUIMessageData>;
 internal::RttiLocator<IUIMessageData> registerRtti_IUIMessageData(394238);
 template struct internal::RttiLocator<IMessageBoxCallback>;
 internal::RttiLocator<IMessageBoxCallback> registerRtti_IMessageBoxCallback(394239);
+template struct internal::RttiLocator<FastTravelConfirmCallback>;
+internal::RttiLocator<FastTravelConfirmCallback> registerRtti_FastTravelConfirmCallback(396848);
 template struct internal::RttiLocator<ModManagerMenu>;
 internal::RttiLocator<ModManagerMenu> registerRtti_ModManagerMenu(394276);
 template struct internal::RttiLocator<KinectMenu>;
