@@ -17,6 +17,9 @@
 #include <Messages/RequestPartyTransition.h>
 #include <Messages/RequestPartyMapMarkers.h>
 
+#include <OverlayApp.hpp>
+#include <Structs/GridCellCoords.h>
+
 #include <AI/Movement/PlayerControls.h>
 #include <ExtraData/ExtraMapMarker.h>
 #include <Forms/TESObjectCELL.h>
@@ -355,7 +358,7 @@ bool PartyTransitionService::IsAtTarget(const PartyTransitionTarget& acTarget) c
 
 bool PartyTransitionService::IsWorldStable() const noexcept
 {
-    const auto* pPlayer = PlayerCharacter::Get();
+    auto* pPlayer = PlayerCharacter::Get();
     return pPlayer && pPlayer->parentCell && pPlayer->GetNiNode() && !UI::Get()->GetMenuOpen("Loading Menu");
 }
 
